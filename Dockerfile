@@ -1,5 +1,5 @@
 FROM node:24-alpine AS base
-RUN apk add --no-cache openssl
+RUN apk upgrade --no-cache && apk add --no-cache openssl
 
 # ── deps ──────────────────────────────────────────────────────────
 FROM base AS deps
