@@ -6,6 +6,12 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Security - 2026-12-02
+
+- Patch the development-only `minimatch` and `cross-spawn` dependency paths.
+- Refresh the pinned Python runtime image and apply Alpine security updates in both containers. The image scan identified outdated BusyBox, OpenSSL and zlib packages.
+- Refresh the npm maintenance group and the paired CodeQL actions. No database migration is required.
+
 ### Fixed - 2026-11-15
 
 - Run independent upload milestone candidates through four shared worker slots instead of one serial transaction queue. Keep historical and weekly candidates for the same player/boss/mode/metric ordered, preserve response order, and drain active writes before returning a failure. This reduces post-save waiting without changing award rules or exhausting the ten-connection database pool.

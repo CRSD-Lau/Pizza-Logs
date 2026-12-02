@@ -1,12 +1,12 @@
 # Keep the supported Alpine branch and reviewed image digest explicit. Dependabot
 # checks /parser weekly; a base refresh must pass the test target and image scan.
-FROM python:3.15-alpine3.24@sha256:d44b1254cb92329418d164b22b20d86bbd3869d48e80e09e476531a409a728bb AS dependencies
+FROM python:3.15-alpine3.24@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS dependencies
 
 LABEL org.opencontainers.image.authors="Neil Mitchell"
 
-# Patch util-linux's UUID library while the reviewed Python base still ships r0.
+# Apply Alpine security updates and keep the reviewed util-linux UUID fix as a minimum.
 # Both test and runtime targets must exercise the same vendor security fix.
-RUN apk add --no-cache --upgrade libuuid=2.42.3-r1
+RUN apk upgrade --no-cache && apk add --no-cache "libuuid>=2.42.3-r1"
 
 WORKDIR /app
 
