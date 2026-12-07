@@ -6,6 +6,11 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Security - 2026-12-07
+
+- Patch the development toolchain to cross-spawn 7.1.1 for [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f).
+- Refresh the web dependencies and the hash-locked FastAPI and Uvicorn pins. No database migration is required.
+
 ### Security - 2026-12-02
 
 - Patch the development-only `minimatch` and `cross-spawn` dependency paths.
