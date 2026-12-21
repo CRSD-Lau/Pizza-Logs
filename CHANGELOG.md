@@ -6,6 +6,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Performance - 2026-12-21
+
+- Load DPS and HPS kill rankings for all visible bosses in one database query. Ties now follow the leaderboard API’s player and participant ID order.
+
 ### Added - 2026-12-21
 
 - Add an optional local PostgreSQL backup command with compressed archives, checksum manifests, full archive decoding, configurable retention and an isolated synthetic restore test. Backups stay outside Git checkouts. Scheduling is disabled by default and no hosted service is added.

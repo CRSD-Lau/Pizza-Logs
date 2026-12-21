@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { PageLoading } from "@/components/ui/PageLoading";
 import { db } from "@/lib/db";
+import { getKillLeaderboards } from "@/lib/kill-leaderboards";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { StatCard, StatGroup } from "@/components/ui/StatCard";
 import { LeaderboardBar } from "@/components/charts/LeaderboardBar";
@@ -74,35 +75,8 @@ async function getBossData(boss: NonNullable<Awaited<ReturnType<typeof getBoss>>
   const shortPullIds = new Set(attempts.filter(isShortPull).map(encounter => encounter.id));
   const visibleEncounters = boss.encounters.filter(encounter => includeShortPulls || !shortPullIds.has(encounter.id));
 
-  // All-time DPS leaderboard (kills only)
-  const dpsLeaders = await db.participant.findMany({
-    where: { encounter: { bossId: boss.id, outcome: "KILL", ...difficultyFilterWhere(difficulty), ...encounterRealmWhere(realmId) }, dps: { gt: 0 } },
-    orderBy: { dps: "desc" },
-    take: 25,
-    distinct: ["playerId"],
-    include: {
-      player: { select: { name: true, class: true, realmId: true } },
-      encounter: {
-        select: { id: true, difficulty: true, durationSeconds: true, startedAt: true,
-          boss: { select: { name: true, slug: true } } },
-      },
-    },
-  });
-
-  // All-time HPS leaderboard
-  const hpsLeaders = await db.participant.findMany({
-    where: { encounter: { bossId: boss.id, outcome: "KILL", ...difficultyFilterWhere(difficulty), ...encounterRealmWhere(realmId) }, hps: { gt: 100 } },
-    orderBy: { hps: "desc" },
-    take: 25,
-    distinct: ["playerId"],
-    include: {
-      player: { select: { name: true, class: true, realmId: true } },
-      encounter: {
-        select: { id: true, difficulty: true, durationSeconds: true, startedAt: true,
-          boss: { select: { name: true, slug: true } } },
-      },
-    },
-  });
+  const [{ dpsEntries: dpsLeaders, hpsEntries: hpsLeaders }] =
+    await getKillLeaderboards(db, [boss], difficulty, realmId, 25);
 
   return { boss, dpsLeaders, hpsLeaders, counts, visibleEncounters };
 }
@@ -201,18 +175,7 @@ async function BossContent({ boss, bossSlug, includeShortPulls, difficulty, real
             metric="dps"
             showBoss={false}
             querySuffix={querySuffix}
-            entries={dpsLeaders.map((p, i) => ({
-              rank:        i + 1,
-              playerName:  p.player.name,
-              realmId: p.player.realmId,
-              class:       p.player.class,
-              value:       p.dps,
-              bossName:    p.encounter.boss.name,
-              bossSlug:    p.encounter.boss.slug,
-              difficulty:  p.encounter.difficulty,
-              encounterId: p.encounter.id,
-              date:        p.encounter.startedAt.toISOString(),
-            }))}
+            entries={dpsLeaders}
           />
         ) : (
           <EmptyState title="No damage rankings for this selection" description="Choose another difficulty or upload a log containing a kill of this boss." />
@@ -226,18 +189,7 @@ async function BossContent({ boss, bossSlug, includeShortPulls, difficulty, real
             metric="hps"
             showBoss={false}
             querySuffix={querySuffix}
-            entries={hpsLeaders.map((p, i) => ({
-              rank:        i + 1,
-              playerName:  p.player.name,
-              realmId: p.player.realmId,
-              class:       p.player.class,
-              value:       p.hps,
-              bossName:    p.encounter.boss.name,
-              bossSlug:    p.encounter.boss.slug,
-              difficulty:  p.encounter.difficulty,
-              encounterId: p.encounter.id,
-              date:        p.encounter.startedAt.toISOString(),
-            }))}
+            entries={hpsLeaders}
           />
         ) : <EmptyState title="No qualifying healing rankings for this selection" />}
       </AccordionSection>

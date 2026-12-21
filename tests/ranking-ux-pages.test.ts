@@ -27,8 +27,19 @@ type ParticipantQuery = { where: { encounter: Where; dps?: { gt: number }; hps?:
 const matches = (encounter: Encounter, where: Where = {}) => (!where.difficulty || encounter.difficulty === where.difficulty)
   && (!where.bossId || encounter.bossId === where.bossId) && (!where.outcome || encounter.outcome === where.outcome);
 const calls: ParticipantQuery[] = [];
+const killCalls: unknown[][] = [];
 const encounters = (where: Where = {}) => participants.filter(p => matches(p.encounter, where)).map(p => ({ ...p.encounter, participants: [p] }));
 const db = {
+  $queryRaw: async ({ values }: { values: unknown[] }) => {
+    killCalls.push(values);
+    const row = participants.find(p => p.encounter.id === "heroic")!;
+    if (!values.includes(row.encounter.difficulty)) return [];
+    return ["dps", "hps"].map(metric => ({
+      bossId: row.encounter.bossId, metric, value: metric === "dps" ? row.dps : row.hps,
+      playerName: row.player.name, class: row.player.class, realmId: null,
+      encounterId: row.encounter.id, difficulty: row.encounter.difficulty, startedAt,
+    }));
+  },
   realm: { findMany: async () => [] },
   boss: {
     findMany: async (query: { include?: { encounters: { where: Where } } }) => [boss, otherBoss].map(item => ({
@@ -109,17 +120,20 @@ async function main() {
     assert.match(leaders, /Top 3 Average DPS/);
     assert.match(leaders, /Top 3 Average HPS/);
     assert.match(leaders, /No qualifying players yet/);
-    assert.ok(calls.every(query => query.where.encounter.bossId === boss.id && query.where.encounter.difficulty === "25H" && query.where.encounter.outcome === "KILL" && query.distinct?.[0] === "playerId" && query.take === 10));
+    assert.deepEqual(killCalls.splice(0), [[boss.id, "25H", 10]]);
+    assert.match(leaders, /href="\/encounters\/heroic\?/);
+    assert.equal(calls.length, 0, "No per-boss participant queries");
 
     calls.length = 0;
     await renderPage(await LeaderboardsPage({ searchParams: Promise.resolve({ boss: boss.slug, realmId: "realm-a" }) }));
-    assert.ok(calls.every(query => query.where.encounter.upload?.realmId === "realm-a"), "All-time top records scope encounters through their upload before ranking");
+    assert.deepEqual(killCalls.splice(0), [["realm-a", boss.id, 10]]);
     calls.length = 0;
     await renderPage(await LeaderboardsPage({ searchParams: Promise.resolve({}) }));
-    assert.ok(calls.every(query => query.where.encounter.difficulty === undefined), "All difficulties keeps the original pooled ranking query");
+    assert.deepEqual(killCalls.splice(0), [[boss.id, otherBoss.id, 10]], "One pooled ranking query for all visible bosses");
 
     const { default: BossPage } = require("../app/bosses/[bossSlug]/page") as typeof import("../app/bosses/[bossSlug]/page");
     const detail = await renderPage(await BossPage({ params: Promise.resolve({ bossSlug: boss.slug }), searchParams: Promise.resolve({ difficulty: "10N", includeShortPulls: "1" }) }));
+    assert.deepEqual(killCalls.splice(0), [[boss.id, "10N", 25]]);
     assert.match(detail, /href="#boss-history"/);
     assert.match(detail, /href="#boss-dps"/);
     assert.match(detail, /href="#boss-hps"/);

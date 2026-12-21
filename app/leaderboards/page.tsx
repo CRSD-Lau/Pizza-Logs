@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getKillLeaderboards } from "@/lib/kill-leaderboards";
 import { LeaderboardBar } from "@/components/charts/LeaderboardBar";
 import { AverageLeaderboards } from "@/components/charts/AverageLeaderboards";
 import { getAverageLeaderboards } from "@/lib/average-leaderboards";
@@ -12,8 +13,8 @@ import { sortBossesByICCOrder } from "@/lib/constants/bosses";
 import { PageHeader, PageShell } from "@/components/ui/PageLayout";
 import { AccordionSection } from "@/components/ui/AccordionSection";
 import { DifficultyFilter } from "@/components/reports/DifficultyFilter";
-import { difficultyFilterWhere, difficultyScopeLabel, parseDifficultyFilter, reportQueryString, type DifficultyFilterValue, type ReportSearchParams } from "@/lib/difficulty-filter";
-import { encounterRealmWhere, parseRealmFilter, realmScopeLabel } from "@/lib/realm-filter";
+import { difficultyScopeLabel, parseDifficultyFilter, reportQueryString, type DifficultyFilterValue, type ReportSearchParams } from "@/lib/difficulty-filter";
+import { parseRealmFilter, realmScopeLabel } from "@/lib/realm-filter";
 import { getRealmOptions } from "@/lib/realm-filter.server";
 
 import { buildPageMetadata } from "@/lib/page-metadata";
@@ -38,60 +39,7 @@ async function getLeaderboardBoards(difficulty: DifficultyFilterValue, requested
 
   const [averages, boards] = await Promise.all([
     getAverageLeaderboards(db, difficulty, selectedBoss ? visibleBosses[0].id : undefined, realmId),
-    Promise.all(
-    visibleBosses.map(async boss => {
-      const [dpsRows, hpsRows] = await Promise.all([
-        db.participant.findMany({
-          where:    { encounter: { bossId: boss.id, outcome: "KILL", ...difficultyFilterWhere(difficulty), ...encounterRealmWhere(realmId) }, dps: { gt: 0 } },
-          orderBy:  { dps: "desc" },
-          take:     10,
-          distinct: ["playerId"],
-          include: {
-            player:    { select: { name: true, class: true, realmId: true } },
-            encounter: { select: { id: true, difficulty: true, startedAt: true } },
-          },
-        }),
-        db.participant.findMany({
-          where:    { encounter: { bossId: boss.id, outcome: "KILL", ...difficultyFilterWhere(difficulty), ...encounterRealmWhere(realmId) }, hps: { gt: 100 } },
-          orderBy:  { hps: "desc" },
-          take:     10,
-          distinct: ["playerId"],
-          include: {
-            player:    { select: { name: true, class: true, realmId: true } },
-            encounter: { select: { id: true, difficulty: true, startedAt: true } },
-          },
-        }),
-      ]);
-
-      const dpsEntries = dpsRows.map((r, i) => ({
-        rank:        i + 1,
-        playerName:  r.player.name,
-        realmId: r.player.realmId,
-        class:       r.player.class,
-        value:       r.dps,
-        bossName:    boss.name,
-        bossSlug:    boss.slug,
-        difficulty:  r.encounter.difficulty,
-        encounterId: r.encounter.id,
-        date:        r.encounter.startedAt.toISOString(),
-      }));
-
-      const hpsEntries = hpsRows.map((r, i) => ({
-        rank:        i + 1,
-        playerName:  r.player.name,
-        realmId: r.player.realmId,
-        class:       r.player.class,
-        value:       r.hps,
-        bossName:    boss.name,
-        bossSlug:    boss.slug,
-        difficulty:  r.encounter.difficulty,
-        encounterId: r.encounter.id,
-        date:        r.encounter.startedAt.toISOString(),
-      }));
-
-      return { boss, dpsEntries, hpsEntries };
-    })
-    ),
+    getKillLeaderboards(db, visibleBosses, difficulty, realmId, 10),
   ]);
 
   return { averages, bosses: orderedBosses, selectedBoss, boards: boards.filter(b => b.dpsEntries.length > 0 || b.hpsEntries.length > 0) };
