@@ -1,5 +1,7 @@
 # Pizza Logs
 
+Owner-operated database recovery is documented in the [optional local backup guide](docs/operations/local-backups.md). Scheduling and real-data backups require separate owner setup.
+
 [![Pizza Logs: WotLK raid analytics with the Pizza Warriors crest and Molten Charcoal palette](public/social-preview.jpg)](https://pizza-logs-production.up.railway.app)
 
 [![CI](https://github.com/CRSD-Lau/Pizza-Logs/actions/workflows/ci.yml/badge.svg)](https://github.com/CRSD-Lau/Pizza-Logs/actions/workflows/ci.yml)

@@ -53,6 +53,11 @@ provider retention and access control explicitly before describing these as audi
 
 ## Backup, restore, RPO and RTO
 
+The [optional local backup utility](local-backups.md) provides compressed logical
+backups and checksum validation using owner-operated PostgreSQL tools. It includes
+an isolated synthetic restore test. Scheduling is disabled by default. This utility
+does not establish provider backup coverage, point-in-time recovery or production RPO/RTO.
+
 The original repository audit did not verify provider backups or restore behavior.
 On 2026-09-04, an authenticated read-only Railway inspection found **no backup
 schedules**. The newest listed snapshot was created on 2026-08-23; an older listed
