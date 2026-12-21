@@ -1,0 +1,16 @@
+# Author, Creator and Last Modified By: Neil Mitchell
+name: PR notification event
+run-name: 'PR #${{ github.event.number }} ${{ github.event.action }}'
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "PR activity recorded"

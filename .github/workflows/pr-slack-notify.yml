@@ -1,16 +1,22 @@
 name: PR Slack Notify
 
 on:
-  pull_request_target:
-    types: [opened, reopened, ready_for_review]
+  workflow_run:
+    workflows: ["PR notification event"]
+    types: [completed]
 
 permissions:
-  contents: read
+  actions: read
   pull-requests: read
 
 jobs:
   notify:
     name: Send pull request summary to Slack
+    if: >-
+      github.run_attempt == 1 &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -27,9 +33,31 @@ jobs:
               return;
             }
 
-            const pr = context.payload.pull_request;
+            // The signal runs without credentials. Treat its title only as a hint,
+            // never as authority to fetch an arbitrary repository, URL or PR body.
             const { owner, repo } = context.repo;
-            const action = context.payload.action.replace(/_/g, " ");
+            const run = context.payload.workflow_run;
+            const signal = "pr-notification-event.yml";
+            const path = `.github/workflows/${signal}`;
+            if (run.repository?.id !== context.payload.repository.id ||
+                run.path !== path || !run.head_repository?.id || !run.head_sha || !run.head_branch) return;
+            const match = /^PR #(\d{1,10}) (opened|reopened|ready_for_review)$/.exec(run.display_title);
+            if (!match) return;
+            const number = Number(match[1]);
+            const associated = run.pull_requests ?? [];
+            if (associated.length && (associated.length !== 1 || associated[0].number !== number)) return;
+            const { data: workflow } = await github.rest.actions.getWorkflow({
+              owner, repo, workflow_id: signal,
+            });
+            if (workflow.id !== run.workflow_id || workflow.path !== path) return;
+
+            // Fork runs can omit pull_requests. Confirm the proposed number against
+            // the current PR and the trusted run's head repository, branch and SHA.
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            if (pr.state !== "open" || pr.number !== number || pr.base.repo.id !== run.repository.id ||
+                pr.head.repo?.id !== run.head_repository.id || pr.head.ref !== run.head_branch ||
+                pr.head.sha !== run.head_sha) return;
+            const action = match[2].replace(/_/g, " ");
 
             const files = await github.paginate(github.rest.pulls.listFiles, {
               owner,
@@ -158,6 +186,8 @@ jobs:
 
             const response = await fetch(webhookUrl, {
               method: "POST",
+              redirect: "error",
+              signal: AbortSignal.timeout(15000),
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 text: fallbackText,
@@ -168,6 +198,5 @@ jobs:
             });
 
             if (!response.ok) {
-              const details = await response.text();
-              core.setFailed(`Slack webhook rejected the PR notification: ${response.status} ${details}`);
+              core.setFailed(`Slack webhook rejected the PR notification: ${response.status}`);
             }
