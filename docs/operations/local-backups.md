@@ -74,8 +74,9 @@ timestamp, hashed source identity and Neil Mitchell author, creator and modifier
 Connection strings, database names and passwords are excluded from the manifest.
 
 The command checks the checksum and asks `pg_restore` to decode the entire archive
-into discarded output. It flushes the files and publishes the directory with a
-same-directory rename. Only after publication can retention remove older verified
+into discarded output. It flushes the files and, on POSIX, their staging directory
+before publishing with a same-directory rename. It then flushes the parent
+directory on POSIX. Both durability barriers must finish before retention can remove older verified
 backups with matching managed names and source identity. Unexpected files, linked
 directories and unverifiable backups are preserved and reported.
 

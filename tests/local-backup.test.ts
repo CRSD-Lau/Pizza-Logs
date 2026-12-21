@@ -85,6 +85,41 @@ test("failed post-publication decoding preserves all prior backups even with kee
   assert.equal((await completed(destination)).length, 2);
 }));
 
+test("both directory durability barriers finish in order before retention", () => temporary(async destination => {
+  const first = await createBackup({ destination, env, run: fakePg });
+  const barriers: string[] = [];
+  const result = await createBackup({ destination, env, keep: 1, run: fakePg, directorySync: async (directory: string) => {
+    barriers.push(directory);
+    await fs.access(path.join(first.directory, "database.dump"));
+    if (barriers.length === 1) {
+      assert(directory.endsWith(".partial"));
+      assert.deepEqual((await fs.readdir(directory)).sort(), ["database.dump", "manifest.json"]);
+      assert.equal((await completed(destination)).length, 1, "Publication must follow staging sync");
+    } else {
+      assert.equal(directory, destination);
+      assert.equal((await completed(destination)).length, 2, "Retention must follow publication sync");
+    }
+  } });
+  assert.equal(barriers.length, 2);
+  assert.equal(result.verified, true);
+  assert.deepEqual(await completed(destination), [path.basename(result.directory)]);
+}));
+
+test("failure at either directory sync preserves the prior successful archive", () => temporary(async destination => {
+  const first = await createBackup({ destination, env, run: fakePg });
+  const original = await fs.readFile(path.join(first.directory, "database.dump"));
+  for (const failAt of [1, 2]) {
+    let count = 0;
+    await assert.rejects(createBackup({ destination, env, keep: 1, run: fakePg, directorySync: async () => {
+      count++;
+      if (count === failAt) throw new Error("synthetic directory sync failure");
+    } }), failAt === 1 ? /directory sync failure/ : /retention was interrupted/);
+    assert.equal(count, failAt);
+    assert.deepEqual(await fs.readFile(path.join(first.directory, "database.dump")), original);
+    assert.equal((await completed(destination)).length, failAt, "Failed staging sync must not publish");
+  }
+}));
+
 test("database identity, destination lock and invalid retention fail closed", () => temporary(async destination => {
   await createBackup({ destination, env, run: fakePg });
   await assert.rejects(createBackup({ destination, env: { ...env, PGDATABASE: "other" }, run: fakePg }), /another database/);

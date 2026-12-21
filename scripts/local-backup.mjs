@@ -30,6 +30,12 @@ async function syncFile(filename) {
   try { await handle.sync(); } finally { await handle.close(); }
 }
 
+async function syncDirectory(directory) {
+  if (process.platform === "win32") return;
+  const handle = await fs.open(directory, "r");
+  try { await handle.sync(); } finally { await handle.close(); }
+}
+
 async function readManifest(filename) {
   try { return JSON.parse(await fs.readFile(filename, "utf8")); }
   catch { throw new Error("Backup metadata is unreadable or invalid."); }
@@ -122,8 +128,8 @@ export async function verifyBackup(directory, options = {}) {
   return manifest;
 }
 
-/** @param {PgOptions & { destination: string, keep?: number }} options */
-export async function createBackup({ destination, keep = 4, env = process.env, pgBin, signal, run = runPg }) {
+/** @param {PgOptions & { destination: string, keep?: number, directorySync?: (directory: string) => Promise<void> }} options */
+export async function createBackup({ destination, keep = 4, env = process.env, pgBin, signal, run = runPg, directorySync = syncDirectory }) {
   if (!Number.isSafeInteger(keep) || keep < 1 || keep > 1000) throw new Error("Retention must be an integer from 1 to 1000.");
   const sourceId = sourceIdentity(env);
   const root = await localDestination(destination);
@@ -160,13 +166,13 @@ export async function createBackup({ destination, keep = 4, env = process.env, p
     await verifyBackup(staging, options);
     await syncFile(archive);
     await syncFile(path.join(staging, "manifest.json"));
+    // Persist both file entries before publishing their directory. Syncing only
+    // the parent after rename cannot make these entries durable on POSIX.
+    await directorySync(staging);
     signal?.throwIfAborted();
     await fs.rename(staging, completed);
     published = true;
-    if (process.platform !== "win32") {
-      const directory = await fs.open(root, "r");
-      try { await directory.sync(); } finally { await directory.close(); }
-    }
+    await directorySync(root);
     const warnings = [];
     const eligible = [];
     for (const name of await fs.readdir(root)) {
