@@ -6,6 +6,11 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Security - 2026-12-21
+
+- Pin Cheerio's selector parser to css-what 8.1.0 and refresh semver to 6.3.2 to address the selector parsing/serialization and range parsing advisories. The selector override requires the supported Node 24 runtime; the Armory fixture suite covers its existing consumers.
+- Refresh the npm and Python maintenance groups and paired CodeQL actions. Regenerate universal Python hash locks using Python 3.14, constraining development dependencies to the runtime lock. The production Python image and database schema are unchanged.
+
 ### Security - 2026-12-07
 
 - Patch the development toolchain to cross-spawn 7.1.1 for [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f).
