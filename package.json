@@ -22,6 +22,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "db:generate": "prisma generate",
+    "db:backup": "node scripts/local-backup.mjs backup",
+    "db:backup:verify": "node scripts/local-backup.mjs verify",
     "admin:account": "tsx scripts/admin-account.ts",
     "type-check": "node node_modules/@typescript/native/bin/tsc --noEmit",
     "type-check:ecosystem": "tsc --noEmit",

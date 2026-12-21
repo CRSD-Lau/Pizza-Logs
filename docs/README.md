@@ -36,6 +36,7 @@ This directory contains maintained, versioned project documentation. GitHub issu
 - [Railway runbook](operations/railway.md)
 - [Admin account setup and recovery](operations/admin-access.md)
 - [Service objectives and recovery](operations/service-objectives.md)
+- [Optional local database backups](operations/local-backups.md)
 - [Parser runtime maintenance](operations/parser-runtime.md)
 - [Security policy](../SECURITY.md)
 - [Threat model](security/threat-model.md)

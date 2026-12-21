@@ -6,6 +6,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Added - 2026-12-21
+
+- Add an optional local PostgreSQL backup command with compressed archives, checksum manifests, full archive decoding, configurable retention and an isolated synthetic restore test. Backups stay outside Git checkouts. Scheduling is disabled by default and no hosted service is added.
+
 ### Security - 2026-12-21
 
 - Pin Cheerio's selector parser to css-what 8.1.0 and refresh semver to 6.3.2 to address the selector parsing/serialization and range parsing advisories. The selector override requires the supported Node 24 runtime; the Armory fixture suite covers its existing consumers.
