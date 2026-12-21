@@ -37,6 +37,7 @@ const workflows = [
   ".github/workflows/ci.yml",
   ".github/workflows/codeql.yml",
   ".github/workflows/pr-slack-notify.yml",
+  ".github/workflows/pr-notification-event.yml",
   ".github/workflows/production-smoke.yml",
 ].map(file => fs.readFileSync(file, "utf8")).join("\n");
 assert.doesNotMatch(workflows, /uses:\s*[^\s]+@v\d+/i, "Actions must use immutable commit pins");
