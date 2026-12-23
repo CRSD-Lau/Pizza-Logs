@@ -6,6 +6,11 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Security and reliability - 2026-12-23
+
+- Patch es-toolkit, Prisma's transitive mysql2 dependency and Cheerio's parse5 and DOM utility dependency paths. Keep existing direct library versions and Prisma major version. A small Node 24 compatibility bridge restores the removed isTag export from domhandler while delegating traversal and text extraction to upstream patched domutils. No migrations or stored report changes.
+- Verify the public liveness and dependency readiness JSON endpoints in the existing deployment and weekly smoke workflow, with bounded retries and timeouts.
+
 ### Performance - 2026-12-21
 
 - Load DPS and HPS kill rankings for all visible bosses in one database query. Ties now follow the leaderboard API’s player and participant ID order.

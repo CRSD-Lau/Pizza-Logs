@@ -1,3 +1,5 @@
+import { probeProductionHealth } from "./production-health.mjs";
+
 const baseUrl = (process.env.PIZZA_LOGS_BASE_URL
   ?? "https://pizza-logs-production.up.railway.app").replace(/\/$/, "");
 const canonicalUrl = (process.env.PIZZA_LOGS_CANONICAL_URL ?? baseUrl).replace(/\/$/, "");
@@ -40,7 +42,12 @@ const checks = [
   { path: "/brand/intro-crest-molten-1.png", status: 200, contentType: "image/png", binary: true, minBytes: 1_000 },
 ];
 
+const healthResults = await probeProductionHealth(baseUrl);
 let failed = false;
+for (const result of healthResults) {
+  console.log(`${result.ok ? "PASS" : "FAIL"} ${result.path} ${result.httpStatus ?? "request failed"} (${result.attempts} attempt(s))`);
+  failed ||= !result.ok;
+}
 
 for (const check of checks) {
   const url = `${baseUrl}${check.path}`;

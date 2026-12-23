@@ -46,6 +46,7 @@
     "cheerio": "1.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "domutils": "file:vendor/domutils-compat",
     "dotenv": "^18.0.10",
     "lucide-react": "1.94.0",
     "next": "16.5.3",
@@ -86,12 +87,18 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "prisma": {
-      "mysql2": "3.24.3"
+      "mysql2": "3.25.0"
     },
     "@prisma/config@7.10.1": {
       "effect": "3.22.1"
     },
     "minimatch": "file:vendor/minimatch-cjs-compat",
-    "css-what": "8.1.0"
+    "css-what": "8.1.0",
+    "cheerio": {
+      "parse5": "8.1.1",
+      "parse5-htmlparser2-tree-adapter": "8.0.2",
+      "parse5-parser-stream": "8.1.1"
+    },
+    "domutils": "$domutils"
   }
 }
