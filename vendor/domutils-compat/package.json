@@ -1,0 +1,16 @@
+{
+  "name": "@pizza-logs/domutils-compat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node 24 compatibility bridge for patched domutils 4",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.mjs",
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "domutils-v4": "npm:domutils@4.1.2",
+    "domhandler": "6.0.1"
+  }
+}

@@ -59,7 +59,7 @@ accepted reupload behavior are recorded in [admin access](admin-access.md#deploy
 Confirm:
 
 - the Railway deployment commit matches merged `main`;
-- web and parser health are green;
+- web liveness `/api/health` returns HTTP 200 with JSON status `ok` and dependency readiness `/api/health/ready` returns HTTP 200 with JSON status `ready`; the existing smoke workflow retries these bounded read-only checks, including the database and internal parser readiness;
 - `/`, `/raids`, `/leaderboards`, and `/api/bosses` respond;
 - `/admin` redirects to login when unauthenticated;
 - security headers, canonical metadata, `robots.txt`, `sitemap.xml`, and `manifest.webmanifest` are present;

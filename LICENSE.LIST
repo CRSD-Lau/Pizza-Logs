@@ -31,6 +31,8 @@ Dependency refresh verified 2026-09-21: dotenv 18.0.1 retains BSD-2-Clause,
 Uvicorn 0.53.0 retains BSD-3-Clause, and Ruff 0.16.8 retains MIT. No direct
 dependencies or license obligations were added or removed in this refresh.
 
+Dependency security patch 2026-12-23: the private MIT-licensed @pizza-logs/domutils-compat adapter is maintained in this repository. It restores the former isTag re-export from domhandler 6.0.1 (BSD-2-Clause) and delegates DOM operations to upstream domutils 4.1.2 (BSD-2-Clause), installed under the domutils-v4 npm alias. Keep the upstream dependency licenses in packaged installs.
+
 Cheerio 1.2.0 added and verified from its installed MIT license on 2026-09-07.
 This adds one MIT runtime dependency to the historical inventory below (43 direct
 packages total, 26 MIT). Its transitive packages remain covered by the lockfile

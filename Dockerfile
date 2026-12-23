@@ -7,6 +7,7 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY vendor/next-eslint-glob ./vendor/next-eslint-glob
 COPY vendor/minimatch-cjs-compat ./vendor/minimatch-cjs-compat
+COPY vendor/domutils-compat ./vendor/domutils-compat
 RUN npm ci --legacy-peer-deps
 
 # ── production dependencies (Prisma CLI runs migrations at startup) ──
@@ -15,6 +16,7 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY vendor/next-eslint-glob ./vendor/next-eslint-glob
 COPY vendor/minimatch-cjs-compat ./vendor/minimatch-cjs-compat
+COPY vendor/domutils-compat ./vendor/domutils-compat
 RUN npm ci --omit=dev --legacy-peer-deps --ignore-scripts
 # Download the pinned migration engine at build time. A production restart must
 # not depend on binaries.prisma.sh or require writable package installation.
@@ -26,6 +28,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/vendor/next-eslint-glob ./vendor/next-eslint-glob
 COPY --from=deps /app/vendor/minimatch-cjs-compat ./vendor/minimatch-cjs-compat
+COPY --from=deps /app/vendor/domutils-compat ./vendor/domutils-compat
 COPY . .
 RUN npx prisma generate
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -56,6 +59,7 @@ COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 # Prisma 7's CLI is ESM and has production dependencies beyond @prisma/*.
 # Copy the complete production dependency tree so migrate deploy is reliable.
 COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --from=prod-deps --chown=nextjs:nodejs /app/vendor/domutils-compat ./vendor/domutils-compat
 
 COPY start.sh ./start.sh
 COPY scripts/adopt-legacy-migrations.mjs ./scripts/adopt-legacy-migrations.mjs
